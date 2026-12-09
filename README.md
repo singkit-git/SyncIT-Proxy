@@ -1,6 +1,6 @@
 # SyncIT Proxy — Standalone Android APK Project
 
-Native Kotlin Android application embedding real Tor (`info.guardianproject:tor-android:0.4.9.18` / `libtor.so`), multi-instance SOCKS5 proxy pool, SQLite per-proxy IP blacklists, Unique IP mode, country exit selection, Telnet Control API (`14999`), and persistent Foreground Service with notification actions.
+Native Kotlin Android application embedding real Tor (`info.guardianproject:tor-android:0.4.9.18.1` / `libtor.so`), multi-instance SOCKS5 proxy pool, SQLite per-proxy IP blacklists, Unique IP mode, country exit selection, Telnet Control API (`14999`), and persistent Foreground Service with notification actions.
 
 ## Option 1: Build APK Without Installing Android Studio (GitHub Actions — ~2 min)
 1. Create a new GitHub repository (public or private).
