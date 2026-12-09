@@ -9,7 +9,7 @@ Native Kotlin Android application embedding real Tor (`info.guardianproject:tor-
 4. Download **SyncITProxy-debug-apk** from the Artifacts section and install `app-debug.apk` on your phone.
 
 ## Option 2: Build Locally on Windows (Android Studio or CLI)
-1. Open the `SyncIT-Proxy-android` folder in **Android Studio** (with JDK 17 + Android SDK API 35).
-2. Wait for Gradle sync (`AGP 8.10.1` / `Gradle 8.11.1` / `Kotlin 2.2.20`).
+1. Open the `SyncIT-Proxy-android` folder in **Android Studio** (with JDK 17+ and Android SDK API 37.2).
+2. Wait for Gradle sync (`AGP 9.5.3` / `Gradle 9.9.3`).
 3. Click **Build -> Build Bundle(s) / APK(s) -> Build APK(s)**.
 4. Output APK: `app\build\outputs\apk\debug\app-debug.apk`.
