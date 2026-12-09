@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SyncIT Proxy</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3;
+    --muted: #8b949e; --accent: #7c3aed; --accent2: #2f81f7;
+    --green: #2ea043; --red: #da3633; --warn: #d29922;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: 74px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20; background: var(--card);
+    border-bottom: 1px solid var(--border); padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: #21262d; border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill.on { background: rgba(46,160,67,.18); border-color: var(--green); color: #56d364; }
+  main { padding: 12px; max-width: 680px; margin: 0 auto; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 12px;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .ip-hero {
+    font-size: 26px; font-weight: 800; font-family: ui-monospace, monospace;
+    letter-spacing: .5px; margin: 4px 0 8px; word-break: break-all;
+  }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted); }
+  .progress { height: 6px; background: #21262d; border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width .3s; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 12px;
+    font-size: 14px; font-weight: 600; color: var(--text); background: #21262d;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:active { transform: scale(.98); }
+  button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; }
+  button.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+  button.full { width: 100%; margin-top: 10px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+  }
+  textarea { font-family: ui-monospace, monospace; font-size: 12px; min-height: 90px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid #21262d; font-size: 14px;
+  }
+  .toggle:last-child { border-bottom: none; }
+  .toggle input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+  .proxy-item {
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    margin-bottom: 10px; background: #0f141b;
+  }
+  .proxy-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mono { font-family: ui-monospace, monospace; }
+  .proxy-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .log-box {
+    background: #090c10; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px; height: 62vh; overflow-y: auto;
+    font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.45;
+  }
+  .log-WARN { color: var(--warn); }
+  .log-ERROR { color: #ff7b72; }
+  .log-DEBUG { color: var(--muted); }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+    background: var(--card); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+  }
+  nav button {
+    border: none; border-radius: 0; background: transparent; color: var(--muted);
+    font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  nav button.active { color: #a371f7; }
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    background: #21262d; border: 1px solid var(--border); padding: 9px 14px;
+    border-radius: 999px; font-size: 13px; display: none; z-index: 50;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.72);
+    display: none; align-items: flex-end; justify-content: center; z-index: 60;
+  }
+  .modal {
+    background: var(--card); border-top: 1px solid var(--border);
+    width: 100%; max-width: 680px; max-height: 75vh; overflow-y: auto;
+    border-radius: 18px 18px 0 0; padding: 16px;
+  }
+  .bl-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #21262d; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">SyncIT Proxy <span class="pill" id="hdr-exit">0 exits</span></div>
+  <span class="pill" id="hdr-status">STOPPED</span>
+</header>
+
+<main>
+  <section id="tab-dash" class="tab active">
+    <div class="card">
+      <h3>Active Exit IP (Primary Proxy)</h3>
+      <div class="ip-hero" id="dash-ip">-</div>
+      <div class="meta-row">
+        <span id="dash-proxy">SOCKS5: 127.0.0.1:9050</span>
+        <span id="dash-country">Country: ANY</span>
+        <span id="dash-timer">Next: --</span>
+      </div>
+      <div class="progress"><div id="dash-bar"></div></div>
+      <div class="meta-row" style="justify-content:space-between;">
+        <span id="dash-boot">Bootstrap: 0%</span>
+        <span id="dash-api">API: 127.0.0.1:14999</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Controls</h3>
+      <div class="btn-grid">
+        <button id="btn-tor" class="primary" onclick="toggleTor()">Start Tor Server</button>
+        <button id="btn-changer" class="accent" onclick="toggleChanger()">Start IP Changer</button>
+      </div>
+      <button class="full" onclick="rotateNow(null)">Change IP Now (NEWNYM)</button>
+      <div class="btn-grid" style="margin-top:10px;">
+        <button onclick="copyPrimary()">Copy SOCKS5 Address</button>
+        <button onclick="copyProxyList()">Copy Proxy List</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Settings</h3>
+      <div class="row2">
+        <div class="field"><label>Interval (sec)</label><input id="q-interval" type="number" min="5" max="86400" value="10"></div>
+        <div class="field"><label>Country</label><select id="q-country"></select></div>
+      </div>
+      <button class="full" onclick="applyQuick()">Apply Quick Settings</button>
+    </div>
+  </section>
+
+  <section id="tab-proxies" class="tab">
+    <div class="card">
+      <h3>Active Proxy Pool</h3>
+      <div id="proxy-list">No running proxies. Start Tor server first.</div>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h3>Proxy & Rotation</h3>
+      <div class="row2">
+        <div class="field"><label>Change Interval (sec)</label><input id="s-interval" type="number" min="5"></div>
+        <div class="field"><label>Multi-Proxy Instances (1-50)</label><input id="s-multi" type="number" min="1" max="50"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Base SOCKS5 Port</label><input id="s-socks" type="number"></div>
+        <div class="field"><label>Base Control Port</label><input id="s-ctrl" type="number"></div>
+      </div>
+      <div class="field"><label>Country Code(s) (ANY or e.g. US, DE, NL)</label><input id="s-country" type="text" placeholder="ANY"></div>
+      <div class="toggle"><span>Strict Exit Nodes</span><input id="s-strict" type="checkbox"></div>
+      <div class="toggle"><span>Always Obtain Unique IP</span><input id="s-unique" type="checkbox"></div>
+      <div class="toggle"><span>Auto-Start Rotation</span><input id="s-auto" type="checkbox"></div>
+    </div>
+
+    <div class="card">
+      <h3>Blacklist & Retries</h3>
+      <div class="row2">
+        <div class="field"><label>Blacklist Time (sec, 0=forever)</label><input id="s-bltime" type="number" min="0"></div>
+        <div class="field"><label>Resolve / Unique Retries</label><input id="s-retries" type="number" min="1" max="20"></div>
+      </div>
+      <div class="toggle"><span>Blacklist Only For Session</span><input id="s-blsess" type="checkbox"></div>
+    </div>
+
+    <div class="card">
+      <h3>Bridges & Network</h3>
+      <div class="toggle"><span>Use Tor Bridges</span><input id="s-bridges-on" type="checkbox"></div>
+      <div class="field" style="margin-top:8px;"><label>bridges.txt (one bridge per line)</label><textarea id="s-bridges"></textarea></div>
+      <div class="row2">
+        <div class="field"><label>Telnet API Port</label><input id="s-apiport" type="number"></div>
+        <div class="field"><label>Local Web UI Port</label><input id="s-webport" type="number"></div>
+      </div>
+      <div class="toggle"><span>Bind Telnet API to Public (0.0.0.0)</span><input id="s-apipub" type="checkbox"></div>
+      <div class="toggle"><span>Bind SOCKS5 to LAN (0.0.0.0)</span><input id="s-proxypub" type="checkbox"></div>
+      <div class="toggle"><span>Debug Logging</span><input id="s-debug" type="checkbox"></div>
+      <div class="field" style="margin-top:8px;"><label>IP Check Endpoints (comma-separated)</label><input id="s-ipurls" type="text"></div>
+      <button class="primary full" onclick="saveSettings()">Save Settings (Restart Tor to apply)</button>
+    </div>
+  </section>
+
+  <section id="tab-logs" class="tab">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">Console Log</h3>
+        <button class="small" onclick="clearLogs()">Clear</button>
+      </div>
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="switchTab('dash', this)">Dashboard</button>
+  <button onclick="switchTab('proxies', this)">Proxies</button>
+  <button onclick="switchTab('settings', this)">Settings</button>
+  <button onclick="switchTab('logs', this)">Logs</button>
+</nav>
+
+<div class="modal-bg" id="bl-modal" onclick="if(event.target===this) closeBL()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong id="bl-title">Blacklist</strong>
+      <div>
+        <button class="small danger" onclick="clearBL()">Clear All</button>
+        <button class="small" onclick="closeBL()">Close</button>
+      </div>
+    </div>
+    <div id="bl-items"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let STATE = null;
+let settingsLoaded = false;
+let currentBLIndex = 0;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 2400);
+}
+
+async function api(path, body) {
+  const opts = body !== undefined
+    ? { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const r = await fetch(path, opts);
+  return await r.json();
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function populateSettings(st) {
+  const s = st.settings;
+  const sel = document.getElementById('q-country');
+  if (!sel.options.length) {
+    st.countries.forEach(([code, label]) => {
+      const opt = document.createElement('option');
+      opt.value = code; opt.textContent = code + ' - ' + label;
+      sel.appendChild(opt);
+    });
+  }
+  document.getElementById('q-interval').value = s.interval;
+  sel.value = s.country.split(',')[0] || 'ANY';
+  document.getElementById('s-interval').value = s.interval;
+  document.getElementById('s-multi').value = s.multi_count;
+  document.getElementById('s-socks').value = s.socks_base_port;
+  document.getElementById('s-ctrl').value = s.control_base_port;
+  document.getElementById('s-country').value = s.country;
+  document.getElementById('s-strict').checked = !!s.strict_nodes;
+  document.getElementById('s-unique').checked = !!s.unique_ip;
+  document.getElementById('s-auto').checked = !!s.auto_start;
+  document.getElementById('s-bltime').value = s.blacklist_seconds;
+  document.getElementById('s-retries').value = s.max_retries;
+  document.getElementById('s-blsess').checked = !!s.blacklist_session_only;
+  document.getElementById('s-bridges-on').checked = !!s.use_bridges;
+  document.getElementById('s-bridges').value = st.bridges || '';
+  document.getElementById('s-apiport').value = s.api_port;
+  document.getElementById('s-webport').value = s.web_port;
+  document.getElementById('s-apipub').checked = !!s.api_public;
+  document.getElementById('s-proxypub').checked = !!s.proxy_public;
+  document.getElementById('s-debug').checked = !!s.debug;
+  document.getElementById('s-ipurls').value = s.ip_check_urls;
+  settingsLoaded = true;
+}
+
+function render(st) {
+  STATE = st;
+  if (!settingsLoaded) populateSettings(st);
+  const hdr = document.getElementById('hdr-status');
+  hdr.textContent = st.tor_running ? (st.changer_running ? 'ROTATING' : 'TOR ON') : 'STOPPED';
+  hdr.className = 'pill' + (st.tor_running ? ' on' : '');
+  document.getElementById('hdr-exit').textContent = st.exit_nodes + ' exits';
+
+  const first = st.instances[0];
+  document.getElementById('dash-ip').textContent = first ? first.ip : '-';
+  document.getElementById('dash-proxy').textContent = 'SOCKS5: 127.0.0.1:' + (first ? first.socks_port : st.settings.socks_base_port);
+  document.getElementById('dash-country').textContent = 'Country: ' + st.settings.country;
+  document.getElementById('dash-timer').textContent = st.changer_running ? ('Next: ' + st.countdown + 's') : 'Next: --';
+  const boot = first ? first.bootstrap : 0;
+  document.getElementById('dash-bar').style.width = boot + '%';
+  document.getElementById('dash-boot').textContent = 'Bootstrap: ' + boot + '%';
+  document.getElementById('dash-api').textContent = 'API: ' + (st.settings.api_public ? '0.0.0.0' : '127.0.0.1') + ':' + st.settings.api_port;
+
+  const btnTor = document.getElementById('btn-tor');
+  btnTor.textContent = st.tor_running ? 'Stop Tor Server' : 'Start Tor Server';
+  btnTor.className = st.tor_running ? 'danger' : 'primary';
+
+  const btnCh = document.getElementById('btn-changer');
+  btnCh.textContent = st.changer_running ? 'Stop IP Changer' : 'Start IP Changer';
+  btnCh.className = st.changer_running ? 'danger' : 'accent';
+
+  const pl = document.getElementById('proxy-list');
+  if (!st.instances.length) {
+    pl.innerHTML = '<div style="color:var(--muted);font-size:13px;">No running proxies. Start Tor server first.</div>';
+  } else {
+    pl.innerHTML = st.instances.map(p => `
+      <div class="proxy-item">
+        <div class="proxy-top">
+          <span class="mono"><strong>127.0.0.1:${p.socks_port}</strong></span>
+          <span class="pill ${p.bootstrap===100?'on':''}">${p.status}</span>
+        </div>
+        <div class="mono" style="font-size:18px;font-weight:700;margin:6px 0;">${p.ip}</div>
+        <div class="meta-row">
+          <span>Ctrl: ${p.control_port}</span>
+          <span>Unique: ${p.unique_ip ? 'ON' : 'OFF'}</span>
+          <span>Blacklist: ${p.blacklist_count}</span>
+          ${p.depleted ? '<span style="color:var(--warn)">Pool Depleted</span>' : ''}
+        </div>
+        <div class="proxy-actions">
+          <button class="small" onclick="rotateNow(${p.index})">New IP</button>
+          <button class="small" onclick="toggleUnique(${p.index}, ${!p.unique_ip})">Unique: ${p.unique_ip?'ON':'OFF'}</button>
+          <button class="small" onclick="openBL(${p.index}, ${p.socks_port})">Blacklist (${p.blacklist_count})</button>
+          <button class="small" onclick="copyText('127.0.0.1:${p.socks_port}')">Copy</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const lb = document.getElementById('log-box');
+  const atBottom = lb.scrollHeight - lb.scrollTop - lb.clientHeight < 40;
+  lb.innerHTML = st.logs.map(l =>
+    `<div class="log-${l.level}">[${l.ts}] [${l.level}] ${escapeHtml(l.msg)}</div>`
+  ).join('');
+  if (atBottom) lb.scrollTop = lb.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function poll() {
+  try { render(await api('/api/state')); } catch (e) {}
+}
+
+async function toggleTor() {
+  const r = await api(STATE && STATE.tor_running ? '/api/tor/stop' : '/api/tor/start', {});
+  toast(r.msg || 'Done'); poll();
+}
+
+async function toggleChanger() {
+  const r = await api(STATE && STATE.changer_running ? '/api/changer/stop' : '/api/changer/start', {});
+  toast(r.msg || 'Done'); poll();
+}
+
+async function rotateNow(idx) {
+  const r = await api('/api/changer/rotate', { index: idx });
+  toast(r.msg || 'Rotating...'); setTimeout(poll, 1200);
+}
+
+async function toggleUnique(idx, enabled) {
+  await api('/api/instance/unique', { index: idx, enabled });
+  toast('Updated unique IP'); poll();
+}
+
+async function applyQuick() {
+  await api('/api/settings', {
+    settings: {
+      interval: Number(document.getElementById('q-interval').value),
+      country: document.getElementById('q-country').value
+    }
+  });
+  settingsLoaded = false; toast('Quick settings saved'); poll();
+}
+
+async function saveSettings() {
+  await api('/api/settings', {
+    settings: {
+      interval: Number(document.getElementById('s-interval').value),
+      multi_count: Number(document.getElementById('s-multi').value),
+      socks_base_port: Number(document.getElementById('s-socks').value),
+      control_base_port: Number(document.getElementById('s-ctrl').value),
+      country: document.getElementById('s-country').value,
+      strict_nodes: document.getElementById('s-strict').checked,
+      unique_ip: document.getElementById('s-unique').checked,
+      auto_start: document.getElementById('s-auto').checked,
+      blacklist_seconds: Number(document.getElementById('s-bltime').value),
+      max_retries: Number(document.getElementById('s-retries').value),
+      blacklist_session_only: document.getElementById('s-blsess').checked,
+      use_bridges: document.getElementById('s-bridges-on').checked,
+      api_port: Number(document.getElementById('s-apiport').value),
+      web_port: Number(document.getElementById('s-webport').value),
+      api_public: document.getElementById('s-apipub').checked,
+      proxy_public: document.getElementById('s-proxypub').checked,
+      debug: document.getElementById('s-debug').checked,
+      ip_check_urls: document.getElementById('s-ipurls').value,
+    },
+    bridges: document.getElementById('s-bridges').value
+  });
+  settingsLoaded = false; toast('Settings saved'); poll();
+}
+
+async function openBL(idx, port) {
+  currentBLIndex = idx;
+  document.getElementById('bl-title').textContent = 'Blacklist - Proxy :' + port;
+  const r = await api('/api/blacklist?index=' + idx);
+  const el = document.getElementById('bl-items');
+  if (!r.items.length) {
+    el.innerHTML = '<div style="color:var(--muted);padding:12px 0;">Blacklist is empty.</div>';
+  } else {
+    el.innerHTML = r.items.map(it => `
+      <div class="bl-row">
+        <div>
+          <div class="mono">${it.ip}</div>
+          <div style="font-size:11px;color:var(--muted);">Age: ${it.age}s ${it.remaining>=0 ? '| Left: ' + it.remaining + 's' : '| Permanent'}</div>
+        </div>
+        <button class="small" onclick="removeBL('${it.ip}')">Remove</button>
+      </div>
+    `).join('');
+  }
+  document.getElementById('bl-modal').style.display = 'flex';
+}
+
+function closeBL() { document.getElementById('bl-modal').style.display = 'none'; }
+
+async function removeBL(ip) {
+  await api('/api/blacklist/remove', { index: currentBLIndex, ip });
+  const p = STATE.instances.find(x => x.index === currentBLIndex);
+  openBL(currentBLIndex, p ? p.socks_port : 9050); poll();
+}
+
+async function clearBL() {
+  await api('/api/blacklist/clear', { index: currentBLIndex });
+  const p = STATE.instances.find(x => x.index === currentBLIndex);
+  openBL(currentBLIndex, p ? p.socks_port : 9050); poll();
+}
+
+async function clearLogs() {
+  await api('/api/logs/clear', {}); poll();
+}
+
+function copyText(txt) {
+  if (window.AndroidBridge && window.AndroidBridge.copyToClipboard) {
+    window.AndroidBridge.copyToClipboard(txt);
+    toast('Copied: ' + txt);
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(() => toast('Copied: ' + txt));
+  } else {
+    toast(txt);
+  }
+}
+
+function copyPrimary() {
+  const port = STATE && STATE.instances[0] ? STATE.instances[0].socks_port : (STATE ? STATE.settings.socks_base_port : 9050);
+  copyText('127.0.0.1:' + port);
+}
+
+function copyProxyList() {
+  if (!STATE || !STATE.instances.length) return toast('No active proxies');
+  copyText(STATE.instances.map(p => 'socks5://127.0.0.1:' + p.socks_port).join('\n'));
+}
+
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>
